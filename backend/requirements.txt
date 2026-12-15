@@ -1,0 +1,44 @@
+# ContextForge backend — direct dependencies (pinned to installed versions)
+# Python 3.13 · Windows/Linux compatible. Full transitive lock: requirements.lock.txt
+
+# Web / API
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+python-multipart==0.0.34
+httpx==0.29.0
+
+# Data / validation / persistence
+pydantic==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
+alembic==1.20.1
+pandas==3.1.2
+python-dotenv==1.2.4
+
+# Security
+PyJWT==2.15.1
+bcrypt==5.1.0
+
+# Document processing
+PyMuPDF==2.2
+python-docx==1.2.0
+
+# Retrieval / RAG
+sentence-transformers==6.3.0
+faiss-cpu==1.16.1
+rank-bm25==0.2.2
+
+# Agent engineering
+langgraph==1.3.3
+langchain-core==1.9.5
+anthropic==2.21.0
+
+# MCP (official Python SDK; v1 keeps the FastMCP API — see docs/MCP_GUIDE.md)
+mcp==1.30.0
+
+# Reports
+jinja2==3.1.6
+
+# Testing / dev
+pytest==9.2.0
+pytest-asyncio==1.5.0
