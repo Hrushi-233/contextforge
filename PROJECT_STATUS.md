@@ -2,7 +2,7 @@
 
 **Tagline:** Retrieve. Reason. Verify.
 **Root directory:** `contextforge/`
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-18
 
 This file is the hand-off document for any coding agent. Read it before doing anything.
 
@@ -10,19 +10,24 @@ This file is the hand-off document for any coding agent. Read it before doing an
 
 ## 1. Current implementation phase
 
-**Phase 4 — Agentic research (in progress)** · Phases 1–3 essentially complete.
+**Phase 6 — Tests & verification (in progress)** · Phases 1–5 essentially complete.
 
-Progress (2026-12-15):
+Progress:
 1. ✅ Workspace audit, repo init, `PROJECT_STATUS.md`, deps installed & locked.
 2. ✅ Backend config, SQLAlchemy models, JWT auth, workspaces, RBAC, rate limit, audit logs.
 3. ✅ Document ingestion: PDF/DOCX/TXT/MD parsing, structure-aware chunking, embeddings, per-workspace FAISS + BM25 persistent indexes, duplicate detection, reprocess/delete.
-4. ✅ Advanced retrieval: dense / sparse / hybrid RRF / hybrid+cross-encoder rerank, filters, relevance floors, context engineering (dedupe, doc balancing, token budget, trusted/untrusted separation).
-5. ✅ LangGraph research agent (plan → retrieve → generate w/ bounded native tool loop → citation validation → 1 retry → abstain), mock + Anthropic providers, prompt v1/v2.
-6. ✅ Citation validation module.
-7. ✅ **Vertical slice verified end-to-end** by `scripts/smoke_e2e.py` (all PASS).
-8. ⬜ Remaining APIs: comparison, literature survey (+exports), reports, evaluation, monitoring.
-9. ⬜ MCP server + client demo.
-10. ⬜ Pytest suite, frontend, evaluation dataset/runner, docs, Docker/CI.
+4. ✅ Advanced retrieval: dense / sparse / hybrid RRF / hybrid+cross-encoder rerank, filters, relevance floors, context engineering.
+5. ✅ LangGraph research agent (plan → retrieve → generate → citation validation → retry → abstain), mock + Anthropic providers, prompt v1/v2, citation validation.
+6. ✅ **Vertical slice verified end-to-end** by `scripts/smoke_e2e.py` (PASS, re-run 2026-12-19 after test-phase changes).
+7. ✅ Research productivity APIs: comparison, literature survey (+CSV/MD/PDF export), reports (+MD/PDF export), monitoring/dashboard/feedback, evaluation lab — **written but not yet executed end-to-end** (next: API verification pass).
+8. ✅ Evaluation framework: 50-case dataset (`evaluations/datasets/contextforge_eval_v1.yaml`, labels authored from synthetic corpus — not human-annotated), deterministic metrics (P@K/R@K/MRR/nDCG, citation validity, faithfulness, abstention), runner with JSON/HTML export + regression compare.
+9. ✅ Alembic: initial migration generated & verified (19/19 tables on fresh DB; existing DB stamped `head`). `scripts/verify_migrations.py`.
+10. ✅ MCP server (`mcp_server/server.py`, official SDK/FastMCP, read-only, workspace-scoped) + client demo (`scripts/mcp_client_demo.py`) + seed script (`scripts/seed_demo_workspace.py`, all 5 demo docs ingested). Tool registration + offline-mode fixes applied; **final demo run in progress** (hang at search_documents under investigation).
+11. ✅ **Pytest suite: 46 passed / 0 failed** (2026-12-19) — 3 product bugs found & fixed (see §7).
+12. ⬜ Run the real 50-case evaluation and record actual metrics.
+13. ⬜ Frontend (entire React/TS/Vite/Tailwind app) — largest remaining item.
+14. ⬜ Dockerfile / GitHub Actions / Render config (Docker not installed locally).
+15. ⬜ Docs (README, EVALUATION_GUIDE, API reference).
 
 ---
 
@@ -62,25 +67,40 @@ Progress (2026-12-15):
 
 ## 4. Features in progress
 
-- Project skeleton and foundation config.
+- Pytest suite (`backend/tests/`) — first run pending.
+- MCP client demo verification (server fixes applied, run in progress).
 
 ---
 
 ## 5. Pending features
 
-Everything not listed under "Completed".
+- Frontend (React/TS/Vite/Tailwind/shadcn/Recharts — not started, `frontend/` empty).
+- End-to-end execution of surveys/reports/compare/evaluation/monitoring APIs (written, never run).
+- Real 50-case evaluation run with recorded metrics.
+- Docker / GitHub Actions / Render config.
+- Docs (README, EVALUATION_GUIDE, API reference).
 
 ---
 
 ## 6. Known bugs
 
-- None recorded yet.
+- **MCP `search_documents` slow (~117s first call)** — HF hub network retries; mitigated with `HF_HUB_OFFLINE=1` in the MCP server process. Root cause addressed, verification pending.
+- **MCP FastMCP return validation** — wrapping tools broke DictModel validation; tools are now registered directly returning dicts. Verification pending.
 
 ---
 
 ## 7. Test results
 
-- Not yet run.
+- `scripts/smoke_e2e.py`: **PASS** (all checks; last run 2026-12-19, 5 demo docs, citations valid, abstention + isolation OK).
+- `backend/tests/` pytest suite: **46 passed, 0 failed** (2026-12-19) — auth, workspaces/isolation, documents (validation, duplicate, oversize, metadata, delete), chunker, RRF + ranking metrics, citation validation, security (tool scoping, prompt-injection guards), evaluation dataset integrity (50 cases, category counts) + generation metrics.
+- `scripts/verify_migrations.py`: **PASS** (19/19 tables on Alembic-migrated DB).
+- `scripts/mcp_client_demo.py`: tools list + workspace_info + list_documents OK; **hang at search_documents under investigation** (server subprocess stalls before model load; in-process diag of same tools passes in 117s/29s-offline).
+
+### Bugs found & fixed by tests (2026-12-19)
+
+1. **Citation validator `invalid_count` undercounted** — page/section/workspace mismatches set `check.valid=False` but never incremented `invalid_count` (only unknown labels did). Fixed in `citations/validator.py`.
+2. **GET /workspaces/{id} 500 after delete** — stale membership rows passed auth, then `_workspace_out(None)` crashed. Now returns 404.
+3. **DOCX/TXT/MD titles used hash-prefixed stored filename** (`34791e32... notice prompt...`) — `parse_docx`/`parse_text` now accept the original filename for title fallback.
 
 ---
 
@@ -116,16 +136,25 @@ npm run dev        # http://localhost:5173, proxies /api -> :8000
 cd contextforge\backend
 pytest
 
-# MCP server demo (stdio, scoped demo workspace)
-python ..\mcp_server\server.py
-python ..\mcp_server\client_demo.py
+# Demo workspace seed (uploads data/demo_documents into workspace 'AIOps Research')
+python ..\scripts\seed_demo_workspace.py
 
-# Evaluation (deterministic, no LLM key needed)
-python ..\evaluations\runner.py --mode mock
+# MCP server demo (stdio, scoped demo workspace)
+python ..\scripts\mcp_client_demo.py
+
+# Evaluation: triggered via API (POST /api/workspaces/{id}/evaluation/runs)
+# or programmatically: app.evaluation.runner.run_evaluation(db, workspace_id=...)
+
+# Verify Alembic migration state
+python ..\scripts\verify_migrations.py
 ```
 
 ---
 
 ## 10. Next recommended action
 
-Continue Phase 1: backend config/core (settings, security, DB session), SQLAlchemy models, auth + workspace APIs, then run the first pytest smoke tests.
+1. Finish + run the pytest suite (`backend/tests/`).
+2. Run `scripts/mcp_client_demo.py` to confirm the MCP fixes.
+3. End-to-end verify the new APIs (surveys, reports, compare, evaluation, monitoring) — likely via extending `scripts/smoke_e2e.py`.
+4. Run the 50-case evaluation, record real metrics here.
+5. Then frontend (largest item), Docker/CI, docs.

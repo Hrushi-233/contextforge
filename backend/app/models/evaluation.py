@@ -58,6 +58,7 @@ class EvaluationRun(Base):
     __table_args__ = (Index("ix_run_started", "started_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    workspace_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     dataset_id: Mapped[int] = mapped_column(
         ForeignKey("evaluation_datasets.id", ondelete="SET NULL"), nullable=True
     )

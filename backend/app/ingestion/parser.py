@@ -192,7 +192,7 @@ def _looks_like_paper(text: str) -> bool:
 
 # --------------------------------------------------------------------------- DOCX
 
-def parse_docx(path: Path) -> ParsedDocument:
+def parse_docx(path: Path, filename: str | None = None) -> ParsedDocument:
     from docx import Document as DocxDocument
 
     parsed = ParsedDocument(doc_type="document")
@@ -240,7 +240,8 @@ def parse_docx(path: Path) -> ParsedDocument:
             pos += 1
 
     if not parsed.title:
-        parsed.title = path.stem.replace("_", " ").strip() or None
+        stem = Path(filename or path.name).stem
+        parsed.title = stem.replace("_", " ").strip() or None
     if not parsed.sections:
         parsed.warnings.append("No paragraphs with extractable text were found in this DOCX file.")
     return parsed
@@ -248,7 +249,7 @@ def parse_docx(path: Path) -> ParsedDocument:
 
 # --------------------------------------------------------------------------- TXT / MD
 
-def parse_text(path: Path, markdown: bool = False) -> ParsedDocument:
+def parse_text(path: Path, markdown: bool = False, filename: str | None = None) -> ParsedDocument:
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8")
@@ -310,7 +311,8 @@ def parse_text(path: Path, markdown: bool = False) -> ParsedDocument:
             )
             pos += 1
 
-    parsed.title = title or path.stem.replace("_", " ").replace("-", " ").strip()
+    stem = Path(filename or path.name).stem
+    parsed.title = title or stem.replace("_", " ").replace("-", " ").strip()
     return parsed
 
 
@@ -325,11 +327,11 @@ def parse_file(path: Path, filename: str | None = None) -> ParsedDocument:
     if ext == ".pdf":
         return parse_pdf(path, filename=name)
     if ext == ".docx":
-        return parse_docx(path)
+        return parse_docx(path, filename=name)
     if ext in (".md", ".markdown"):
-        return parse_text(path, markdown=True)
+        return parse_text(path, markdown=True, filename=name)
     if ext == ".txt":
-        return parse_text(path, markdown=False)
+        return parse_text(path, markdown=False, filename=name)
     parsed = ParsedDocument()
     parsed.warnings.append(f"Unsupported file type '{ext}'. Supported: PDF, DOCX, TXT, Markdown.")
     return parsed

@@ -158,7 +158,9 @@ def validate_citations(
         # quoted text support: sentences the answer quotes should exist in evidence
         check.evidence_support = _quote_supported(answer, ev)
 
-        if not check.notes:
+        if not check.valid:
+            report.invalid_count += 1
+        elif not check.notes:
             check.notes.append("Citation resolves to in-scope evidence with consistent metadata.")
         report.checks.append(check)
 

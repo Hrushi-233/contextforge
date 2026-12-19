@@ -73,6 +73,9 @@ def get_workspace(
     db: Session = Depends(get_db),
 ):
     ws = db.get(Workspace, workspace_id)
+    if ws is None:
+        # workspace deleted (stale membership rows may still exist)
+        raise HTTPException(status_code=404, detail="Workspace not found")
     return _workspace_out(ws, member)
 
 
