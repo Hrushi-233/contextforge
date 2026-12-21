@@ -65,11 +65,18 @@ SCOPE = WorkspaceScope()
 
 def _run(name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Execute one shared research tool with workspace scope + error mapping."""
+    import logging
+    import time
+
+    logger = logging.getLogger("contextforge.mcp.tool")
+    t0 = time.perf_counter()
     ctx = SCOPE.context()
     try:
         result = run_tool(ctx, name, args)
+        logger.info("%s ok in %.0fms", name, (time.perf_counter() - t0) * 1000)
         return {"ok": True, "workspace_id": ctx.workspace_id, "result": result}
     except ToolError as exc:
+        logger.warning("%s failed: %s", name, exc)
         return {"ok": False, "error": str(exc)}
     finally:
         ctx.db.close()

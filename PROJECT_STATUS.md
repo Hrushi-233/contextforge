@@ -22,7 +22,7 @@ Progress:
 7. ✅ Research productivity APIs: comparison, literature survey (+CSV/MD/PDF export), reports (+MD/PDF export), monitoring/dashboard/feedback, evaluation lab — **written but not yet executed end-to-end** (next: API verification pass).
 8. ✅ Evaluation framework: 50-case dataset (`evaluations/datasets/contextforge_eval_v1.yaml`, labels authored from synthetic corpus — not human-annotated), deterministic metrics (P@K/R@K/MRR/nDCG, citation validity, faithfulness, abstention), runner with JSON/HTML export + regression compare.
 9. ✅ Alembic: initial migration generated & verified (19/19 tables on fresh DB; existing DB stamped `head`). `scripts/verify_migrations.py`.
-10. ✅ MCP server (`mcp_server/server.py`, official SDK/FastMCP, read-only, workspace-scoped) + client demo (`scripts/mcp_client_demo.py`) + seed script (`scripts/seed_demo_workspace.py`, all 5 demo docs ingested). Tool registration + offline-mode fixes applied; **final demo run in progress** (hang at search_documents under investigation).
+10. ✅ MCP server (`mcp_server/server.py`, official SDK/FastMCP, read-only, workspace-scoped) + client demo (`scripts/mcp_client_demo.py`) + seed script (`scripts/seed_demo_workspace.py`, all 5 demo docs ingested). **Demo PASSES end-to-end (2026-12-21)** after fixing a stdio-only stall (see bug 4).
 11. ✅ **Pytest suite: 46 passed / 0 failed** (2026-12-19) — 3 product bugs found & fixed (see §7).
 12. ⬜ Run the real 50-case evaluation and record actual metrics.
 13. ⬜ Frontend (entire React/TS/Vite/Tailwind app) — largest remaining item.
@@ -94,13 +94,14 @@ Progress:
 - `scripts/smoke_e2e.py`: **PASS** (all checks; last run 2026-12-19, 5 demo docs, citations valid, abstention + isolation OK).
 - `backend/tests/` pytest suite: **46 passed, 0 failed** (2026-12-19) — auth, workspaces/isolation, documents (validation, duplicate, oversize, metadata, delete), chunker, RRF + ranking metrics, citation validation, security (tool scoping, prompt-injection guards), evaluation dataset integrity (50 cases, category counts) + generation metrics.
 - `scripts/verify_migrations.py`: **PASS** (19/19 tables on Alembic-migrated DB).
-- `scripts/mcp_client_demo.py`: tools list + workspace_info + list_documents OK; **hang at search_documents under investigation** (server subprocess stalls before model load; in-process diag of same tools passes in 117s/29s-offline).
+- `scripts/mcp_client_demo.py`: **PASS** (2026-12-21) — all 7 tools exercised end-to-end over stdio subprocess: workspace_info, list_documents, search_documents (1.1s), get_source_passage, get_page_text, compare_document_evidence, invalid-args handling. Warmup at startup ~21s (torch import); tool calls in ms afterwards.
 
 ### Bugs found & fixed by tests (2026-12-19)
 
 1. **Citation validator `invalid_count` undercounted** — page/section/workspace mismatches set `check.valid=False` but never incremented `invalid_count` (only unknown labels did). Fixed in `citations/validator.py`.
 2. **GET /workspaces/{id} 500 after delete** — stale membership rows passed auth, then `_workspace_out(None)` crashed. Now returns 404.
 3. **DOCX/TXT/MD titles used hash-prefixed stored filename** (`34791e32... notice prompt...`) — `parse_docx`/`parse_text` now accept the original filename for title fallback.
+4. **MCP server hung for minutes on the first `search_documents` over stdio** — faulthandler stack dumps pinned the stall at `LoadLibraryExW` of numpy's extension module (`_imp.create_dynamic`), reached via a lazy `hybrid_search` import inside the tool call. A 6-way spawn bisect (`scripts/diag_numpy_spawn.py`) ruled out creation flags, env, pipes and anyio as causes; the same imports finish in <1s at process start. Fixed by warming up native modules + embedding/reranker models at server startup (`_warmup()` in `mcp_server/server.py`, per-stage logged). Debug prints replaced by `contextforge.mcp.tool` INFO timing logs; optional stack-dump diagnostics remain behind `CONTEXTFORGE_MCP_STACKDUMP=<file>`.
 
 ---
 

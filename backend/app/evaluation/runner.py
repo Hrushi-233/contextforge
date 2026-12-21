@@ -43,8 +43,13 @@ def run_evaluation(
     include_generation: bool = True,
     k: int = 5,
     dataset_path: str | None = None,
+    run_id: int | None = None,
 ) -> EvaluationRun:
-    """Execute an evaluation run and persist every per-case result."""
+    """Execute an evaluation run and persist every per-case result.
+
+    When ``run_id`` is given (queued run from the API), that existing row is
+    executed in place so clients can poll the id they were handed.
+    """
     mode = mode or ("live" if settings.effective_llm_provider == "anthropic" else "mock")
     data = load_dataset(dataset_path)
     dataset = register_dataset(db, dataset_path)
@@ -54,31 +59,51 @@ def run_evaluation(
     if prompt_version:
         settings.contextforge_prompt_version = prompt_version
 
-    run = EvaluationRun(
-        workspace_id=workspace_id,
-        dataset_id=dataset.id,
-        dataset_name=f"{dataset.name}:{dataset.version}",
-        strategy="+".join(strategies),
-        prompt_version=settings.contextforge_prompt_version,
-        mode=mode,
-        model=(
-            settings.contextforge_anthropic_model
-            if mode == "live"
-            else "mock-llm-v1"
-        ),
-        config={
-            "k": k,
-            "limit": limit,
-            "include_generation": include_generation,
-            "strategies": list(strategies),
-            "embedding_model": settings.contextforge_embedding_model,
-            "reranker_model": settings.contextforge_reranker_model,
-        },
-        status="running",
-    )
-    db.add(run)
-    db.commit()
-    db.refresh(run)
+    config = {
+        "k": k,
+        "limit": limit,
+        "include_generation": include_generation,
+        "strategies": list(strategies),
+        "embedding_model": settings.contextforge_embedding_model,
+        "reranker_model": settings.contextforge_reranker_model,
+    }
+    if run_id is not None:
+        run = db.get(EvaluationRun, run_id)
+        if run is None:
+            raise ValueError(f"Evaluation run {run_id} not found")
+        run.workspace_id = workspace_id
+        run.dataset_id = dataset.id
+        run.dataset_name = f"{dataset.name}:{dataset.version}"
+        run.strategy = "+".join(strategies)
+        run.prompt_version = settings.contextforge_prompt_version
+        run.mode = mode
+        run.model = (
+            settings.contextforge_anthropic_model if mode == "live" else "mock-llm-v1"
+        )
+        run.config = config
+        run.status = "running"
+        run.error = None
+        db.commit()
+        db.refresh(run)
+    else:
+        run = EvaluationRun(
+            workspace_id=workspace_id,
+            dataset_id=dataset.id,
+            dataset_name=f"{dataset.name}:{dataset.version}",
+            strategy="+".join(strategies),
+            prompt_version=settings.contextforge_prompt_version,
+            mode=mode,
+            model=(
+                settings.contextforge_anthropic_model
+                if mode == "live"
+                else "mock-llm-v1"
+            ),
+            config=config,
+            status="running",
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
 
     try:
         faiss_store, bm25_store = get_index_manager().get_stores(workspace_id, db)

@@ -50,19 +50,13 @@ def _run_out(run: EvaluationRun) -> dict:
 
 
 def _execute_run(run_id: int, workspace_id: int) -> None:
-    """Background task: runs execute outside the request cycle."""
+    """Background task: executes the queued run in place (poll GET /runs/{id})."""
     db = SessionLocal()
     try:
         run = db.get(EvaluationRun, run_id)
         if run is None:
             return
-        # re-execute with the config captured at creation
         cfg = run.config or {}
-        run.status = "running"
-        db.commit()
-        # run_evaluation creates a NEW run; mark this one as superseded instead
-        run.status = "superseded"
-        db.commit()
         new_run = eval_runner.run_evaluation(
             db,
             workspace_id=workspace_id,
@@ -71,12 +65,13 @@ def _execute_run(run_id: int, workspace_id: int) -> None:
             limit=cfg.get("limit"),
             include_generation=cfg.get("include_generation", True),
             k=cfg.get("k", 5),
+            run_id=run_id,
         )
-        logger.info("Background evaluation finished: run %s", new_run.id)
+        logger.info("Background evaluation finished: run %s (%s)", new_run.id, new_run.status)
     except Exception:
         logger.exception("Background evaluation failed (run %s)", run_id)
         run = db.get(EvaluationRun, run_id)
-        if run is not None and run.status == "running":
+        if run is not None and run.status in ("queued", "running"):
             run.status = "failed"
             run.error = "background execution failed"
             db.commit()
