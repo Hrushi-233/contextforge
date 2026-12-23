@@ -150,7 +150,7 @@ def run_evaluation(
                         cost_estimate_usd=final.get("cost_estimate_usd"),
                     )
 
-                combined = {**r_metrics, **g_metrics}
+                combined = {**r_metrics, **g_metrics, "strategy": strategy}
                 db.add(
                     EvaluationResult(
                         run_id=run.id,

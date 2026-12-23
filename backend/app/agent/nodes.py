@@ -188,20 +188,30 @@ def retrieve(state: ResearchState) -> dict[str, Any]:
 def _drop_low_relevance(chunks: list) -> tuple[list, int]:
     """Drop passages below the evidence-relevance floor.
 
-    A passage counts as evidence when EITHER its cross-encoder score is >= the
-    rerank floor, OR (when no rerank score exists) its dense cosine is >= the
-    dense floor, OR it only came from BM25 (term match already implies > 0).
+    A passage counts as evidence when ANY calibrated signal says so:
+    - cross-encoder score >= the rerank floor, OR
+    - dense cosine >= the dense floor, OR
+    - it has neither score (sparse-only BM25 hit; the term match itself
+      implies relevance).
+
+    Cross-encoder logits are NOT calibrated around zero (ms-marco scores are
+    query-relative; genuinely relevant passages can score negative), so the
+    rerank floor alone must not veto a passage the dense retriever vouches
+    for — that combination caused mass spurious abstentions.
     """
     kept = []
     for c in chunks:
-        if c.rerank_score is not None:
-            if c.rerank_score >= settings.contextforge_min_rerank_score:
-                kept.append(c)
-        elif c.dense_score is not None:
-            if c.dense_score >= settings.contextforge_min_dense_score:
-                kept.append(c)
-        else:
-            kept.append(c)  # sparse-only hit
+        rerank_ok = (
+            c.rerank_score is not None
+            and c.rerank_score >= settings.contextforge_min_rerank_score
+        )
+        dense_ok = (
+            c.dense_score is not None
+            and c.dense_score >= settings.contextforge_min_dense_score
+        )
+        no_scores = c.rerank_score is None and c.dense_score is None
+        if rerank_ok or dense_ok or no_scores:
+            kept.append(c)
     return kept, len(chunks) - len(kept)
 
 

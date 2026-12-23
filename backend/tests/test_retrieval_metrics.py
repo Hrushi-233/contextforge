@@ -8,6 +8,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.agent.nodes import _drop_low_relevance  # noqa: E402
 from app.evaluation.metrics import (  # noqa: E402
     ndcg_at_k,
     precision_at_k,
@@ -15,6 +16,41 @@ from app.evaluation.metrics import (  # noqa: E402
     reciprocal_rank,
 )
 from app.retrieval.hybrid_search import reciprocal_rank_fusion  # noqa: E402
+
+
+class _Chunk:
+    """Minimal chunk stand-in for the relevance-floor test."""
+
+    def __init__(self, rerank_score=None, dense_score=None):
+        self.rerank_score = rerank_score
+        self.dense_score = dense_score
+
+
+def test_relevance_floor_keeps_dense_vouched_negative_rerank():
+    # Cross-encoder logits are query-relative: a genuinely relevant passage
+    # can score negative. Dense >= 0.20 must still vouch for it.
+    kept, dropped = _drop_low_relevance(
+        [
+            _Chunk(rerank_score=-4.0, dense_score=0.36),   # relevant, bad logit
+            _Chunk(rerank_score=2.5, dense_score=0.10),    # relevant via rerank
+            _Chunk(rerank_score=-6.0, dense_score=0.05),   # irrelevant -> drop
+            _Chunk(rerank_score=None, dense_score=None),   # sparse-only -> keep
+        ]
+    )
+    assert len(kept) == 3
+    assert dropped == 1
+
+
+def test_relevance_floor_dense_mode_unchanged():
+    # dense-only chunks (no rerank score) still use the 0.20 cosine floor
+    kept, dropped = _drop_low_relevance(
+        [
+            _Chunk(rerank_score=None, dense_score=0.45),
+            _Chunk(rerank_score=None, dense_score=0.05),
+        ]
+    )
+    assert len(kept) == 1
+    assert dropped == 1
 
 
 def test_rrf_favors_items_in_both_lists():

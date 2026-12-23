@@ -181,7 +181,9 @@ def evaluate_generation_case(
         "faithfulness": faithfulness(answer, evidence_texts),
         "abstention_correctness": abstention_correctness(abstained, expected_abstain),
         "structured_compliance": structured_compliance(answer, expected_behavior),
-        "latency_ms": round(latency_ms, 2),
+        # workflow (retrieval + generation) latency under its own key so it
+        # cannot collide with the retrieval-only latency_ms in aggregates
+        "workflow_latency_ms": round(latency_ms, 2),
         "input_tokens": (token_usage or {}).get("input", 0),
         "output_tokens": (token_usage or {}).get("output", 0),
         "cost_estimate_usd": cost_estimate_usd,
@@ -203,7 +205,7 @@ def aggregate_generation(per_case: list[dict]) -> dict:
         return {}
     numeric_keys = [
         "answer_relevance", "faithfulness", "abstention_correctness",
-        "structured_compliance", "citation_validity", "latency_ms",
+        "structured_compliance", "citation_validity", "workflow_latency_ms",
         "input_tokens", "output_tokens",
     ]
     out = {}
