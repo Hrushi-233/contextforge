@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.core.database import SessionLocal, init_db  # noqa: E402
-from app.models.auth import User, Workspace  # noqa: E402
+from app.models.auth import User, Workspace, WorkspaceMember  # noqa: E402
 from app.services import document_service  # noqa: E402
 
-DEMO_EMAIL = "demo@contextforge.local"
+DEMO_EMAIL = "demo@contextforge.dev"  # .local is a reserved TLD rejected by EmailStr
 DEMO_PASSWORD = "DemoPass123!"
 WS_NAME = "AIOps Research"
 DOCS = ROOT / "data" / "demo_documents"
@@ -66,11 +66,25 @@ async def main() -> int:
         ws = db.query(Workspace).filter(Workspace.name == WS_NAME).first()
         if ws is None:
             ws = Workspace(name=WS_NAME, description="Synthetic AIOps demo corpus",
-                           owner_id=user.id)
+                           created_by=user.id)
             db.add(ws)
             db.commit()
             db.refresh(ws)
             print(f"created workspace '{WS_NAME}' (id={ws.id})")
+
+        # always ensure the demo user is a member (workspace may pre-exist)
+        member = (
+            db.query(WorkspaceMember)
+            .filter(
+                WorkspaceMember.workspace_id == ws.id,
+                WorkspaceMember.user_id == user.id,
+            )
+            .first()
+        )
+        if member is None:
+            db.add(WorkspaceMember(workspace_id=ws.id, user_id=user.id, role="owner"))
+            db.commit()
+            print(f"added {DEMO_EMAIL} as owner of workspace '{WS_NAME}'")
 
         from app.models.documents import Document, DocumentStatus
 

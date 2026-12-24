@@ -28,6 +28,7 @@ class ChunkMeta:
             "workspace_id": self.workspace_id,
             "doc_title": self.doc_title,
             "filename": self.filename,
+            "text": self.text,
             "page_number": self.page_number,
             "section_heading": self.section_heading,
             "paragraph_ref": self.paragraph_ref,

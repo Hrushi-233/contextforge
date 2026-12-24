@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0b0d12;
+  --color-foreground: #e6e9ef;
+  --color-card: #12151c;
+  --color-card-foreground: #e6e9ef;
+  --color-popover: #12151c;
+  --color-popover-foreground: #e6e9ef;
+  --color-primary: #4f8cff;
+  --color-primary-foreground: #071021;
+  --color-secondary: #1b2130;
+  --color-secondary-foreground: #cdd5e4;
+  --color-muted: #171b24;
+  --color-muted-foreground: #8b94a7;
+  --color-accent: #1e2637;
+  --color-accent-foreground: #e6e9ef;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #232a38;
+  --color-input: #232a38;
+  --color-ring: #4f8cff;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --radius: 0.6rem;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3242;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
