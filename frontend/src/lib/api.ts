@@ -70,6 +70,13 @@ export async function api<T = unknown>(
   const res = await fetch(url, { method: opts.method ?? 'GET', headers, body })
 
   if (res.status === 401) {
+    const detail = await extractError(res)
+    // Sign-in / sign-up forms: show the server's actual reason
+    // ("Invalid email or password", validation errors) — not a session message.
+    if (path.startsWith('/api/auth/login') || path.startsWith('/api/auth/register')) {
+      throw new ApiError(401, detail || 'Invalid email or password')
+    }
+    // Any other 401 really is an expired/invalid session.
     setToken(null)
     if (!window.location.pathname.startsWith('/login')) {
       window.location.href = '/login'

@@ -50,7 +50,9 @@ def dashboard(
     )
     surveys = db.query(func.count(LiteratureSurvey.id)).filter(ws(LiteratureSurvey)).scalar() or 0
     reports = db.query(func.count(ResearchReport.id)).filter(ws(ResearchReport)).scalar() or 0
-    eval_runs = db.query(func.count(EvaluationRun.id)).scalar() or 0
+    eval_runs = (
+        db.query(func.count(EvaluationRun.id)).filter(ws(EvaluationRun)).scalar() or 0
+    )
 
     recent = (
         db.query(ExecutionTrace)

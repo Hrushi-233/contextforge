@@ -96,16 +96,22 @@ interface WorkspaceState {
 const WorkspaceContext = createContext<WorkspaceState | null>(null)
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  // Subscribe to auth state: this provider must re-render the moment the user
+  // signs in/out, otherwise `enabled` below stays stale and the workspace list
+  // is never fetched (symptom: blank Workspaces page, every nav link bouncing
+  // back to it). getToken() alone is NOT reactive — it reads localStorage.
+  const { user } = useAuth()
   const [currentId, setCurrentIdState] = useState<number | null>(() => {
     const raw = localStorage.getItem(WS_KEY)
     return raw ? Number(raw) : null
   })
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['workspaces'],
+    // user id in the key: one account's list can never leak into another's.
+    queryKey: ['workspaces', user?.id ?? 0],
     queryFn: () => api<Workspace[]>('/api/workspaces'),
     staleTime: 30_000,
-    enabled: !!getToken(), // don't query (and 401) before sign-in
+    enabled: !!user, // only query (and attach a token) once signed in
   })
 
   const workspaces = data ?? []

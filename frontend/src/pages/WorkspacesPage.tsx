@@ -84,6 +84,18 @@ export function WorkspacesPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <LoadingBlock />
+          ) : workspaces.length === 0 ? (
+            <div className="space-y-3 p-8 text-center">
+              <h2 className="text-sm font-semibold">No workspaces yet</h2>
+              <p className="mx-auto max-w-md text-sm text-muted-foreground">
+                A workspace holds your documents, chats, surveys, reports and
+                evaluations — everything is isolated per workspace. Create your
+                first one to get started.
+              </p>
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="h-4 w-4" /> Create your first workspace
+              </Button>
+            </div>
           ) : (
             <Table>
               <TableHeader>

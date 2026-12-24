@@ -138,6 +138,12 @@ Notes (honest, not tuned): hybrid_rerank wins every retrieval metric at the cost
 18. **Workspace description overwritten** — the demo workspace showed "smoke test ws"; restored to "Synthetic AIOps demo corpus" (cosmetic data fix).
 19. **Unused Vite scaffold files** (`App.css`, `assets/*`, `public/icons.svg`, template README) removed; a dangling `docs/MCP_GUIDE.md` reference in `requirements.txt` is now satisfied.
 
+### Bugs found & fixed by user-reported issues (2026-12-24, second pass)
+
+20. **Wrong message on failed sign-in** — attempting to log in with an unregistered account showed *"Session expired — please sign in again"*: `api.ts` intercepted **every** 401 with the generic session message, discarding the server's `{"detail": "Invalid email or password"}`. `api.ts` now surfaces the server detail for `/api/auth/login` and `/api/auth/register` and keeps the session message only for genuine token expiry on other routes.
+21. **Workspace list silently never loaded after sign-in** (user report: *"after creating a new account and workspace, then sign out / sign in again — no data saved"*, and *"every button directs to the workspace page and is blank"*). Data was safe in the DB; the frontend bug was in `WorkspaceProvider`: `enabled: !!getToken()` reads localStorage during render, but the provider **did not re-render when the token changed** (its parent AuthProvider re-renders with an identical `children` element → React bails out). So after login the workspaces query stayed disabled, `workspaces` was `[]`, RequireAuth bounced every page to `/workspaces`, and the table rendered bare headers — with zero console errors. Backend access logs confirmed it: `POST /login 200` + `GET /me 200` but **no `GET /api/workspaces` at all**. Fixed by subscribing the provider to auth state (`useAuth()`), keying the query per user (`['workspaces', user.id]`), and adding a real **empty state** ("No workspaces yet" + explanation + CTA) so zero-workspace users see guidance instead of a blank table. Verified in-browser: sign-out → sign-in now fetches and shows the workspace; fresh account → explained empty state → create → all nav links work; zero console errors.
+22. **Dashboard leaked another workspace's evaluation runs** — `GET /dashboard` counted `EvaluationRun` rows **without** a workspace filter (every other counter was filtered), so a brand-new empty workspace displayed "EVALUATION RUNS 2" (the demo workspace's runs). Fixed in `monitoring.py`; verified: new workspace now shows 0.
+
 ---
 
 ## 8. Important architectural decisions
