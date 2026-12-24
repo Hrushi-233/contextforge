@@ -1,0 +1,36 @@
+# Build contexts are the repository root (backend/Dockerfile, frontend/Dockerfile).
+.git
+.github
+.gitattributes
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+backend/.venv
+venv/
+.venv/
+
+# Node
+node_modules
+frontend/node_modules
+frontend/dist
+
+# Runtime data (never baked into an image)
+data/runtime
+data/indexes
+data/uploads
+*.db
+*.sqlite3
+
+# Local env & logs
+.env
+.env.local
+*.log
+logs/
+
+# Docs / evaluation artifacts not needed to build
+evaluations/reports
+docs
+PROJECT_STATUS.md

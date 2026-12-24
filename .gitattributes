@@ -1,0 +1,9 @@
+# Keep shell entrypoints and container configs byte-identical on every OS:
+# CRLF in a shebang line breaks `#!/bin/sh` inside Linux containers.
+*.sh text eol=lf
+Dockerfile* text eol=lf
+**/Dockerfile text eol=lf
+*.template text eol=lf
+docker-compose*.yml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

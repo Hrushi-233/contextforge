@@ -1,0 +1,163 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — tests & verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Tests create their own isolated temp DB / data dir (see tests/conftest.py).
+      CONTEXTFORGE_ENV: test
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Cache Hugging Face model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-v1-${{ runner.os }}
+          restore-keys: hf-models-v1-${{ runner.os }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -r backend/requirements.txt
+
+      - name: Dependency lock is in sync
+        run: python scripts/check_requirements_lock.py
+
+      - name: Warm up embedding + reranker models
+        # Downloads once, then the cache above makes this a no-op.
+        run: python scripts/warmup_models.py
+
+      - name: Unit & integration tests
+        working-directory: backend
+        run: python -m pytest -q
+
+      - name: Migrations on a fresh database
+        run: |
+          rm -f /tmp/contextforge_ci.db
+          CONTEXTFORGE_DATABASE_URL="sqlite:////tmp/contextforge_ci.db" alembic -c backend/alembic.ini upgrade head
+
+      - name: Schema drift check
+        run: python scripts/check_schema_drift.py sqlite:////tmp/contextforge_ci.db
+
+      - name: API verification (mock LLM, temp DB)
+        run: python scripts/verify_apis.py
+
+      - name: MCP server demo (stdio transport)
+        run: |
+          python scripts/seed_demo_workspace.py
+          python scripts/mcp_client_demo.py
+
+  postgres:
+    name: PostgreSQL migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: contextforge
+          POSTGRES_PASSWORD: contextforge
+          POSTGRES_DB: contextforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U contextforge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CONTEXTFORGE_DATABASE_URL: postgresql+psycopg://contextforge:contextforge@127.0.0.1:5432/contextforge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Migrations on a fresh PostgreSQL database
+        run: alembic -c backend/alembic.ini upgrade head
+
+      - name: Schema drift check (PostgreSQL)
+        run: python scripts/check_schema_drift.py "$CONTEXTFORGE_DATABASE_URL"
+
+  frontend:
+    name: Frontend — lint & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check & build
+        run: npm run build
+
+  containers:
+    name: Container builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t contextforge-api .
+
+      - name: Smoke test backend image
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e CONTEXTFORGE_SECRET_KEY=ci-smoke-secret-key-0123456789 \
+            contextforge-api
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health > /tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "backend did not become healthy"
+          docker logs api
+          exit 1
+
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t contextforge-web .

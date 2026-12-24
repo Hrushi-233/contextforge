@@ -1,0 +1,76 @@
+# ContextForge — Render blueprint (https://render.com/docs/blueprint-spec)
+#
+#   render blueprint apply
+#
+# Creates:
+#   * contextforge-db   — managed PostgreSQL (production database)
+#   * contextforge-api  — Docker web service (FastAPI + retrieval stack)
+#   * contextforge-web  — Docker web service (nginx serving the SPA,
+#                         proxying /api to the API service)
+#
+# Notes
+#   * The API image bakes the embedding + cross-encoder weights, so it boots
+#     offline (HF_HUB_OFFLINE=1) — first deploy is slow, later deploys are fast.
+#   * CONTEXTFORGE_LLM_PROVIDER=mock keeps the stack fully functional without
+#     paid APIs; set ANTHROPIC_API_KEY (sync: false) and switch the provider to
+#     `anthropic` to use Claude live.
+#   * SQLite remains the local-dev default; PostgreSQL is used here.
+
+databases:
+  - name: contextforge-db
+    plan: standard
+    databaseName: contextforge
+    user: contextforge
+    ipAllowList: []   # only internal Render traffic
+
+services:
+  - type: web
+    name: contextforge-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: standard          # model loading is CPU/memory hungry
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: contextforge-data
+      mountPath: /data
+      sizeGB: 10            # uploads, FAISS indexes, BM25 stores
+    envVars:
+      - key: CONTEXTFORGE_ENV
+        value: production
+      - key: CONTEXTFORGE_SECRET_KEY
+        generateValue: true
+      - key: CONTEXTFORGE_DATABASE_URL
+        fromDatabase:
+          name: contextforge-db
+          property: connectionString
+      - key: CONTEXTFORGE_DATA_DIR
+        value: /data
+      - key: CONTEXTFORGE_CORS_ORIGINS
+        value: https://contextforge-web.onrender.com
+      - key: CONTEXTFORGE_LLM_PROVIDER
+        value: mock
+      - key: ANTHROPIC_API_KEY
+        sync: false          # paste in the Render dashboard when going live
+      - key: HF_HUB_OFFLINE
+        value: "1"
+      - key: TRANSFORMERS_OFFLINE
+        value: "1"
+      - key: CONTEXTFORGE_RUN_MIGRATIONS
+        value: "1"
+      - key: PORT
+        value: "8000"
+
+  - type: web
+    name: contextforge-web
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: .
+    plan: starter
+    autoDeploy: true
+    envVars:
+      - key: API_PROXY_PASS
+        value: https://contextforge-api.onrender.com
+    dependsOn:
+      - contextforge-api

@@ -1,0 +1,48 @@
+# ContextForge — local production-like stack.
+#   docker compose up --build
+# then open http://localhost:8080
+#
+# Backend image bakes the embedding + reranker weights (offline runtime),
+# frontend image serves the built SPA and proxies /api to the backend.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: contextforge-api
+    ports:
+      - "8000:8000"
+    environment:
+      CONTEXTFORGE_ENV: development
+      # Replace in any shared/production deployment — see .env.example.
+      CONTEXTFORGE_SECRET_KEY: ${CONTEXTFORGE_SECRET_KEY:-local-dev-only-change-me-0123456789abcdef}
+      CONTEXTFORGE_DATABASE_URL: sqlite:////data/contextforge.db
+      CONTEXTFORGE_DATA_DIR: /data
+      CONTEXTFORGE_CORS_ORIGINS: http://localhost:8080,http://localhost:5173,http://localhost:3000
+      CONTEXTFORGE_LLM_PROVIDER: ${CONTEXTFORGE_LLM_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CONTEXTFORGE_RUN_MIGRATIONS: "1"
+    volumes:
+      - contextforge_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: contextforge-web
+    ports:
+      - "8080:80"
+    environment:
+      API_PROXY_PASS: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  contextforge_data:
