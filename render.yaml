@@ -21,7 +21,7 @@ databases:
     plan: standard
     databaseName: contextforge
     user: contextforge
-    ipAllowList: []   # only internal Render traffic
+    # ipAllowList omitted on purpose → Render applies its default access rules.
 
 services:
   - type: web
@@ -59,8 +59,8 @@ services:
         value: "1"
       - key: CONTEXTFORGE_RUN_MIGRATIONS
         value: "1"
-      - key: PORT
-        value: "8000"
+      # PORT intentionally not set: Render injects PORT (10000 by default) and
+      # backend/entrypoint.sh binds uvicorn to "${PORT:-8000}".
 
   - type: web
     name: contextforge-web
@@ -70,6 +70,9 @@ services:
     plan: starter
     autoDeploy: true
     envVars:
+      # nginx listens on 80 in the image; Render's router targets $PORT.
+      - key: PORT
+        value: "80"
       - key: API_PROXY_PASS
         value: https://contextforge-api.onrender.com
     dependsOn:
