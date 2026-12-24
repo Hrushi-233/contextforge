@@ -59,7 +59,7 @@ def validate_upload(upload: UploadFile) -> str:
     # Size is enforced while streaming; also guard declared header.
     if upload.size is not None and upload.size > max_bytes:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=f"File exceeds {settings.contextforge_max_upload_mb} MB limit",
         )
     return ext
@@ -84,7 +84,7 @@ async def save_upload(upload: UploadFile, workspace_id: int, user_id: int, db: S
                 size += len(block)
                 if size > max_bytes:
                     raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                         detail=f"File exceeds {settings.contextforge_max_upload_mb} MB limit",
                     )
                 h.update(block)
