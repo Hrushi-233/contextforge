@@ -55,13 +55,18 @@ async def main() -> int:
             user = User(
                 email=DEMO_EMAIL,
                 hashed_password=hash_password(DEMO_PASSWORD),
-                full_name="Demo Researcher",
+                full_name="Rohan Verma",
                 is_active=True,
             )
             db.add(user)
             db.commit()
             db.refresh(user)
             print(f"created user {DEMO_EMAIL} / {DEMO_PASSWORD}")
+        elif user.full_name != "Rohan Verma":
+            # keep the demo profile name in sync with the current sample data
+            user.full_name = "Rohan Verma"
+            db.commit()
+            print("updated demo user display name to 'Rohan Verma'")
 
         ws = db.query(Workspace).filter(Workspace.name == WS_NAME).first()
         if ws is None:
