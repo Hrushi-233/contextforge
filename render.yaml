@@ -1,27 +1,33 @@
-# ContextForge — Render blueprint (https://render.com/docs/blueprint-spec)
+# ContextForge — Render blueprint, FREE TIER (https://render.com/docs/blueprint-spec)
 #
 #   render blueprint apply
 #
-# Creates:
-#   * contextforge-db   — managed PostgreSQL (production database)
+# Creates (both on the free plan — $0):
 #   * contextforge-api  — Docker web service (FastAPI + retrieval stack)
 #   * contextforge-web  — Docker web service (nginx serving the SPA,
 #                         proxying /api to the API service)
 #
+# Database: external Neon free tier — after the blueprint applies, paste the
+#   Neon connection string into:
+#     contextforge-api → Environment → CONTEXTFORGE_DATABASE_URL  (sync: false)
+#   then trigger a manual deploy. No Render-managed database is created, so
+#   nothing here asks for a credit card.
+#
 # Notes
+#   * No persistent disk on the free plan: uploads and FAISS/BM25 index files
+#     live in the container and reset on redeploy. That is safe — chunk text
+#     lives in Postgres and the IndexManager rebuilds indexes from the SQL
+#     database automatically on the first query after a deploy. Original
+#     uploaded files must be re-uploaded after a redeploy.
 #   * The API image bakes the embedding + cross-encoder weights, so it boots
 #     offline (HF_HUB_OFFLINE=1) — first deploy is slow, later deploys are fast.
 #   * CONTEXTFORGE_LLM_PROVIDER=mock keeps the stack fully functional without
 #     paid APIs; set ANTHROPIC_API_KEY (sync: false) and switch the provider to
 #     `anthropic` to use Claude live.
-#   * SQLite remains the local-dev default; PostgreSQL is used here.
-
-databases:
-  - name: contextforge-db
-    plan: standard
-    databaseName: contextforge
-    user: contextforge
-    # ipAllowList omitted on purpose → Render applies its default access rules.
+#   * Free web services sleep after ~15 min of inactivity (~50 s wake-up) and
+#     run with 512 MB RAM — see DEPLOY.md for the memory caveat and fixes.
+#   * If Render assigns URLs other than the defaults below (name conflicts),
+#     update CONTEXTFORGE_CORS_ORIGINS / API_PROXY_PASS to the real URLs.
 
 services:
   - type: web
@@ -29,24 +35,23 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    plan: standard          # model loading is CPU/memory hungry
+    plan: free
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: contextforge-data
-      mountPath: /data
-      sizeGB: 10            # uploads, FAISS indexes, BM25 stores
     envVars:
       - key: CONTEXTFORGE_ENV
         value: production
       - key: CONTEXTFORGE_SECRET_KEY
         generateValue: true
+      # Paste the Neon connection string (postgresql://…) in the dashboard,
+      # then redeploy. Left unset on purpose so the blueprint never guesses.
       - key: CONTEXTFORGE_DATABASE_URL
-        fromDatabase:
-          name: contextforge-db
-          property: connectionString
+        sync: false
+      # Ephemeral on the free plan (no disk) — indexes rebuild from Postgres.
       - key: CONTEXTFORGE_DATA_DIR
         value: /data
+      # Same-origin through the nginx proxy makes CORS moot in practice;
+      # kept correct for direct API access / local tooling.
       - key: CONTEXTFORGE_CORS_ORIGINS
         value: https://contextforge-web.onrender.com
       - key: CONTEXTFORGE_LLM_PROVIDER
@@ -59,7 +64,7 @@ services:
         value: "1"
       - key: CONTEXTFORGE_RUN_MIGRATIONS
         value: "1"
-      # PORT intentionally not set: Render injects PORT (10000 by default) and
+      # PORT intentionally not set: Render injects PORT and
       # backend/entrypoint.sh binds uvicorn to "${PORT:-8000}".
 
   - type: web
@@ -67,7 +72,7 @@ services:
     runtime: docker
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     autoDeploy: true
     envVars:
       # nginx listens on 80 in the image; Render's router targets $PORT.
