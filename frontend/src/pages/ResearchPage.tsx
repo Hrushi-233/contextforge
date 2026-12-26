@@ -176,7 +176,7 @@ export function ResearchPage() {
             {activeId == null && messages.length === 0 && !send.isPending && (
               <EmptyState
                 title="Ask a research question"
-                hint="Answers cite retrieved passages with validated [Source N] markers. No API key → mock LLM mode, clearly labelled."
+                hint="Answers cite retrieved passages with validated [Source N] markers. Mock LLM mode, clearly labelled."
               />
             )}
             {activeId != null && threadLoading && <LoadingBlock label="Loading thread…" />}

@@ -148,14 +148,14 @@ export function MonitoringPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={trend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#232a38" />
-                  <XAxis dataKey="at" tick={{ fontSize: 10, fill: '#8b94a7' }} />
-                  <YAxis tick={{ fontSize: 10, fill: '#8b94a7' }} width={44} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e9d7bc" />
+                  <XAxis dataKey="at" tick={{ fontSize: 10, fill: '#6b5b4e' }} />
+                  <YAxis tick={{ fontSize: 10, fill: '#6b5b4e' }} width={44} />
                   <Tooltip
-                    contentStyle={{ background: '#12151c', border: '1px solid #232a38', fontSize: 12 }}
+                    contentStyle={{ background: '#fffbf2', border: '1px solid #e9d7bc', fontSize: 12 }}
                     formatter={(v) => [fmtMs(Number(v)), 'latency']}
                   />
-                  <Line type="monotone" dataKey="latency" stroke="#4f8cff" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="latency" stroke="#d6452c" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -173,13 +173,13 @@ export function MonitoringPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={breakdown}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#232a38" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#8b94a7' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#8b94a7' }} width={32} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e9d7bc" />
+                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#6b5b4e' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#6b5b4e' }} width={32} />
                   <Tooltip
-                    contentStyle={{ background: '#12151c', border: '1px solid #232a38', fontSize: 12 }}
+                    contentStyle={{ background: '#fffbf2', border: '1px solid #e9d7bc', fontSize: 12 }}
                   />
-                  <Bar dataKey="count" fill="#4f8cff" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" fill="#f08a24" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

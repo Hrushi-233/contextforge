@@ -109,8 +109,8 @@ export function EvaluationPage() {
             <Play className="h-4 w-4 text-primary" /> New run
           </CardTitle>
           <CardDescription>
-            Retrieval metrics always run; generation metrics use the current LLM provider (mock
-            without an API key).
+            Retrieval metrics always run; generation metrics use the current LLM
+            provider (mock LLM).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

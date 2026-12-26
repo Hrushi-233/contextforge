@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth, useWorkspace, WorkspaceProvider } from '@/lib/auth'
 import { Layout } from '@/components/Layout'
+import { SplashIntro } from '@/components/SplashIntro'
+import { LandingPage } from '@/pages/LandingPage'
 import { LoadingBlock } from '@/components/ui/switch'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
@@ -37,14 +40,17 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const [splashDone, setSplashDone] = useState(false)
   return (
     <QueryClientProvider client={queryClient}>
+      {!splashDone && <SplashIntro onDone={() => setSplashDone(true)} />}
       <AuthProvider>
         <WorkspaceProvider>
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/" element={<LandingPage />} />
               <Route
                 element={
                   <RequireAuth>
@@ -52,7 +58,7 @@ export default function App() {
                   </RequireAuth>
                 }
               >
-                <Route path="/" element={<DashboardPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/research" element={<ResearchPage />} />
                 <Route path="/documents" element={<DocumentsPage />} />
                 <Route path="/retrieval" element={<RetrievalPage />} />

@@ -19,7 +19,7 @@ import { useAuth, useWorkspace } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 const nav = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/research', label: 'Research Chat', icon: MessagesSquare },
   { to: '/documents', label: 'Documents', icon: UploadCloud },
   { to: '/retrieval', label: 'Retrieval Lab', icon: Search },
@@ -39,13 +39,15 @@ export function Layout() {
   return (
     <div className="flex h-full">
       <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-card/60">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-            CF
-          </div>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold">ContextForge</div>
-            <div className="text-[11px] text-muted-foreground">Retrieve. Reason. Verify.</div>
+        <div className="px-4 py-4">
+          <div id="brand-title" className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+              CF
+            </div>
+            <div className="leading-tight">
+              <div className="text-sm font-semibold">ContextForge</div>
+              <div className="text-[11px] text-muted-foreground">Retrieve. Reason. Verify.</div>
+            </div>
           </div>
         </div>
 
@@ -90,7 +92,7 @@ export function Layout() {
               onChange={(e) => {
                 const id = Number(e.target.value)
                 setCurrentId(id)
-                navigate('/')
+                navigate('/dashboard')
               }}
             >
               {workspaces.map((w) => (
@@ -103,7 +105,7 @@ export function Layout() {
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="secondary">
-              <BarChart3 className="mr-1 h-3 w-3" /> mock LLM (no API key)
+              <BarChart3 className="mr-1 h-3 w-3" /> mock LLM
             </Badge>
           </div>
         </header>

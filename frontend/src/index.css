@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0b0d12;
-  --color-foreground: #e6e9ef;
-  --color-card: #12151c;
-  --color-card-foreground: #e6e9ef;
-  --color-popover: #12151c;
-  --color-popover-foreground: #e6e9ef;
-  --color-primary: #4f8cff;
-  --color-primary-foreground: #071021;
-  --color-secondary: #1b2130;
-  --color-secondary-foreground: #cdd5e4;
-  --color-muted: #171b24;
-  --color-muted-foreground: #8b94a7;
-  --color-accent: #1e2637;
-  --color-accent-foreground: #e6e9ef;
-  --color-destructive: #ef4444;
-  --color-destructive-foreground: #ffffff;
-  --color-border: #232a38;
-  --color-input: #232a38;
-  --color-ring: #4f8cff;
-  --color-success: #22c55e;
+  --color-background: #fdf6e9;
+  --color-foreground: #1c1310;
+  --color-card: #fffbf2;
+  --color-card-foreground: #1c1310;
+  --color-popover: #fffbf2;
+  --color-popover-foreground: #1c1310;
+  --color-primary: #d6452c;
+  --color-primary-foreground: #fff6e9;
+  --color-secondary: #f9e4cb;
+  --color-secondary-foreground: #7c2d12;
+  --color-muted: #f5ebd9;
+  --color-muted-foreground: #6b5b4e;
+  --color-accent: #fbe3cc;
+  --color-accent-foreground: #4a2410;
+  --color-destructive: #c0392b;
+  --color-destructive-foreground: #fff6e9;
+  --color-border: #e9d7bc;
+  --color-input: #e9d7bc;
+  --color-ring: #e2571e;
+  --color-success: #2e7d32;
   --color-warning: #f59e0b;
   --radius: 0.6rem;
 }
@@ -47,9 +47,88 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a3242;
+  background: #e0c9a8;
   border-radius: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ── landing page motion ─────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes cf-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+.cf-float {
+  animation: cf-float 6s ease-in-out infinite;
+}
+
+@keyframes cf-pan {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+.cf-gradient {
+  /* inline-block + padding: the background box must fully contain the
+     glyphs or background-clip:text slices descenders (the 'y' tail). */
+  display: inline-block;
+  padding-top: 0.05em;
+  padding-bottom: 0.18em;
+  background: linear-gradient(90deg, #d6452c, #f08a24, #e2571e, #d6452c);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cf-pan 5s linear infinite;
+}
+
+@keyframes cf-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(214, 69, 44, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(214, 69, 44, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 69, 44, 0);
+  }
+}
+.cf-pulse {
+  animation: cf-pulse-ring 2.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .cf-float,
+  .cf-gradient,
+  .cf-pulse {
+    animation: none;
+  }
 }
