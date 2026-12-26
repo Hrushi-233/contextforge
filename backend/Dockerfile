@@ -17,8 +17,8 @@ WORKDIR /build
 # CPU-only torch first: the default wheel is ~2 GB larger than necessary.
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
 
-COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install -r backend/requirements.txt
+COPY backend/requirements.txt backend/requirements.lock.txt ./backend/
+RUN pip install -r backend/requirements.lock.txt
 
 COPY backend/app ./backend/app
 COPY scripts ./scripts
@@ -52,8 +52,8 @@ WORKDIR /app/backend
 
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
 
-COPY backend/requirements.txt ./requirements.txt
-RUN pip install -r requirements.txt
+COPY backend/requirements.txt backend/requirements.lock.txt ./
+RUN pip install -r requirements.lock.txt
 
 # Layout mirrors the repository so scripts/resolve paths (ROOT/ backend/) work.
 COPY backend/app ./app

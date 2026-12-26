@@ -20,6 +20,9 @@ psycopg[binary]==3.2.13
 # Security
 PyJWT==2.15.1
 bcrypt==5.1.0
+# EmailStr validation (app/schemas/auth.py). Runtime-required: without it
+# uvicorn dies on boot with "email-validator is not installed".
+email-validator==2.4.0
 
 # Document processing
 PyMuPDF==2.2

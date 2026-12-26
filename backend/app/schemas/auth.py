@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-EMAIL_RE = None  # EmailStr requires email-validator (installed via fastapi[standard])
+EMAIL_RE = None  # EmailStr requires email-validator (pinned in requirements.txt)
 
 
 class RegisterRequest(BaseModel):

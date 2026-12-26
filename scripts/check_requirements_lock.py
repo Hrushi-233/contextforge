@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "backend" / "requirements.lock.txt"
 REQ = ROOT / "backend" / "requirements.txt"
 PY = sys.executable
+# POSIX-only packages that legitimately live in the lock (uvloop arrives via
+# uvicorn[standard] on Linux). They can never install on Windows, so skip them
+# when checking locally — CI runs on Linux and still checks them.
+POSIX_ONLY = {"uvloop"}
 
 
 def freeze() -> dict[str, str]:
@@ -64,6 +68,8 @@ def main() -> int:
 
     # 2) lock must match the installed environment
     for name, ver in sorted(locked.items()):
+        if sys.platform == "win32" and name in POSIX_ONLY:
+            continue  # cannot exist in a Windows venv; checked on Linux CI
         if name not in installed:
             problems.append(f"LOCKED but not installed: {name}=={ver}")
         elif installed[name] != ver:
