@@ -67,10 +67,18 @@ Render is about to build.
    **Save** → **Manual Deploy → Deploy latest commit**.
    (Env-var changes need a redeploy; migrations run automatically on boot:
    `alembic upgrade head`.)
-2. **Check the URLs Render assigned** (Dashboard → each service → top banner):
-   - If `contextforge-api` is **not** `https://contextforge-api.onrender.com`,
-     update `API_PROXY_PASS` on `contextforge-web` to the real URL and redeploy
-     the web service.
+2. **Check the URLs Render assigned** (Dashboard → each service → top banner,
+   or the `==> Available at your primary URL …` line at the end of the API's
+   deploy log):
+   - ⚠️ Render may assign a **suffixed** URL even when the service is named
+     `contextforge-api` — ours came out as
+     `https://contextforge-api-gp43.onrender.com`. The bare
+     `contextforge-api.onrender.com` can belong to a **different, suspended
+     service** (it answers `503` with header `x-render-routing: suspend-by-user`
+     forever — do not wait on it). Whichever URL the API's deploy log prints is
+     the real one: set `API_PROXY_PASS` on `contextforge-web` to **that** URL
+     and redeploy the web service. Symptom if you get this wrong: the landing
+     page loads but every `/api` call returns **502**.
    - If `contextforge-web` is **not** `https://contextforge-web.onrender.com`,
      update `CONTEXTFORGE_CORS_ORIGINS` on the API to the real URL (it is
      comma-separated if you want to keep both).
@@ -83,8 +91,12 @@ Render is about to build.
    free services sleep).
 2. **Sign up** a fresh account → create a workspace → confirm the dashboard
    loads (empty state, not an error).
-3. `https://contextforge-api.onrender.com/api/health` should return JSON
-   with `"status": "ok"` (Render also polls this as the health check).
+3. `https://<your-API-primary-URL>/api/health` (the URL from the API's deploy
+   log — e.g. `https://contextforge-api-gp43.onrender.com/api/health`) should
+   return JSON with `"status": "ok"` (Render also polls this as the health
+   check). The same path through the web app,
+   `https://contextforge-web.onrender.com/api/health`, must return the same
+   JSON — that proves the nginx proxy is wired to the right API URL.
 
 ## Step 6 — Optional: demo data + real Claude
 

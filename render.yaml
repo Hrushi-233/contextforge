@@ -78,8 +78,13 @@ services:
       # nginx listens on 80 in the image; Render's router targets $PORT.
       - key: PORT
         value: "80"
+      # Render assigned the API service a suffixed primary URL
+      # (contextforge-api-gp43.onrender.com); the bare
+      # contextforge-api.onrender.com belongs to a different, suspended
+      # service and always returns 503. Must match the API's
+      # "Available at your primary URL" line in its deploy log.
       - key: API_PROXY_PASS
-        value: https://contextforge-api.onrender.com
+        value: https://contextforge-api-gp43.onrender.com
     # No dependsOn: not a Render blueprint field (schema rejects unknown keys).
     # Render creates both services before deploying, and nginx resolves the
     # API hostname at startup — the proxy works regardless of deploy order.
